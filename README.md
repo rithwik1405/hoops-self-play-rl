@@ -38,5 +38,6 @@ hoops/
   utils/         Logging, checkpoints, seeding
 configs/         default.yaml hyperparameters and seeds
 scripts/         train.py / evaluate.py CLI entry points
+notebooks/       Env checks, baseline training, results (headers only)
 tests/           API and calibration test stubs (pytest.skip)
 ```
