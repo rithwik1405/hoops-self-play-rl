@@ -1,0 +1,50 @@
+# Default experiment configuration (placeholders — fill in during implementation).
+
+seed: 0
+seeds: [0, 1, 2]
+
+env:
+  team_size: 1
+  render_mode: null
+  # Observation / episode settings (to be refined with the env implementation).
+  obs_dim: 32
+  max_episode_steps: 120  # SHOT_CLOCK_STEPS
+  dt: 0.2
+
+ppo:
+  # Learning
+  learning_rate: 0.0003
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip_coef: 0.2
+  entropy_coef: 0.01
+  value_coef: 0.5
+  max_grad_norm: 0.5
+  # Rollouts / updates
+  n_steps: 2048
+  n_epochs: 4
+  minibatch_size: 64
+  total_timesteps: 1000000
+  # Network
+  hidden_sizes: [128, 128]
+
+regime:
+  name: scripted  # scripted | self_play | uniform_pool | pfsp
+  side: offense   # offense | defense
+  # Opponent pool / PFSP
+  pool_add_every_steps: 50000
+  pfsp_epsilon: 0.1
+  # Scripted / BC warm-start
+  bc_epochs: 0
+  scripted_demo_possessions: 0
+
+eval:
+  n_possessions: 100
+  round_robin_possessions: 50
+
+logging:
+  log_dir: logs
+  checkpoint_dir: checkpoints
+  run_dir: runs
+  log_format: jsonl  # jsonl | csv
+  log_every_steps: 1000

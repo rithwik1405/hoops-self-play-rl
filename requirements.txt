@@ -1,0 +1,7 @@
+numpy
+gymnasium
+pettingzoo
+torch
+matplotlib
+pytest
+pyyaml
