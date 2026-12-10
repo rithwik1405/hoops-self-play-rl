@@ -10,7 +10,7 @@ and tested.
 
 ## Environment
 
-`HoopsEnv` (`hoops/env/hoops_env.py`) is a PettingZoo `ParallelEnv`; one
+`HoopsEnv` (`hoops/env.py`) is a PettingZoo `ParallelEnv`; one
 episode is one possession, `dt = 0.2 s`, 24 s shot clock.
 
 | | |
@@ -30,8 +30,8 @@ scripted defense about 0.5; ~20k env steps/s on a laptop CPU.
 
 ```python
 from hoops.env import HoopsEnv
-from hoops.policies import ScriptedOffense, ScriptedDefense
-from hoops.wrappers import SingleSideEnv
+from hoops.env import SingleSideEnv
+from hoops.scripted import ScriptedOffense, ScriptedDefense
 
 env = HoopsEnv(config={"shot_model": "physics"})
 obs, infos = env.reset(seed=0)
@@ -45,7 +45,7 @@ print(env.outcome, env.points, env.shots)
 gym_env = SingleSideEnv(HoopsEnv(), "offense", ScriptedDefense())
 ```
 
-Shot calibration: `hoops.env.calibration.calibration_table()` gives
+Shot calibration: `hoops.render.calibration_table()` gives
 best-option make rates by distance (open / guarded / contested).
 
 ## Setup
@@ -78,7 +78,7 @@ scripted behavior.
 ```bash
 # Full grid: 3 seeds x (scripted offense, scripted defense, self-play, uniform pool, PFSP)
 # (default 1M steps per learner; the final runs use 6M)
-caffeinate -i .venv/bin/python scripts/run_grid.py --jobs 8 --total-timesteps 6000000
+caffeinate -i .venv/bin/python scripts/train.py --grid --jobs 8 --total-timesteps 6000000
 
 # One run
 .venv/bin/python scripts/train.py --regime pfsp --seed 0 [--total-timesteps N] [--resume]
@@ -107,7 +107,7 @@ timing, steal rate, contest/steal action rates), `round_robin.json`, and plots
 (`learning_curves.png`, `ppp_heatmap.png`, `regime_bars.png`,
 `shot_charts.png`, `shot_timing.png`). `--plots-only` re-plots from the JSON.
 
-Generalization (`scripts/generalization.py`, ~5 min) re-runs the round robin
+Generalization (`scripts/evaluate.py --generalization`, ~5 min) re-runs the round robin
 under conditions never seen in training: the probabilistic shot model and the
 four fixed archetype matchups (`profiles: shooter/rim_protector`, etc.; profiles
 are not in the observation). Results per condition go to `runs/eval_gen/<condition>/`,
@@ -118,16 +118,20 @@ also be overridden for a single evaluation with `evaluate.py --env-set KEY=VALUE
 
 ```
 hoops/
-  env/           Court constants, player profiles, HoopsEnv, rendering, calibration
-  policies/      Scripted offense / defense
-  wrappers/      SingleSideEnv (one learner side + frozen opponent)
-  agents/        Behavior cloning + categorical PPO with demo loss
-  training/      Regimes (scripted, self-play, uniform pool, PFSP) + OpponentPool
-  eval/          Round-robin, metrics, plots
-  utils/         Logging, checkpoints, seeding
-configs/         default.yaml hyperparameters and seeds
-scripts/         train.py, run_grid.py, evaluate.py, generalization.py,
-                 render_episode.py
-notebooks/       Env checks, baseline training, results
-tests/           API, invariants, calibration, PPP and throughput tests
+  env.py           Court constants, player profiles, HoopsEnv, SingleSideEnv wrapper
+  render.py        Court/frame/shot-chart drawing, shot calibration
+  scripted.py      Scripted offense / defense, random policy
+  agents.py        Behavior cloning + categorical PPO with demo loss
+  training.py      Regimes (scripted, self-play, uniform pool, PFSP), OpponentPool,
+                   logging / checkpoint / seeding helpers
+  evaluation.py    Possession metrics, round robin, plots
+configs/
+  default.yaml     Hyperparameters and seeds
+scripts/
+  train.py         One run, or the full grid with --grid
+  evaluate.py      Round robin, or --generalization for unseen conditions
+  render_episode.py  GIF of any matchup (scripted, random, or trained policies)
+tests/
+  test_env.py      API, physics, calibration, PPP and throughput
+  test_training.py Agents, regimes, resume, evaluation
 ```
