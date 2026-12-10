@@ -1,4 +1,4 @@
-# Default experiment configuration (placeholders — fill in during implementation).
+# Default experiment configuration.
 
 seed: 0
 seeds: [0, 1, 2]
@@ -6,41 +6,59 @@ seeds: [0, 1, 2]
 env:
   team_size: 1
   render_mode: null
-  # Observation / episode settings (to be refined with the env implementation).
-  obs_dim: 32
-  max_episode_steps: 120  # SHOT_CLOCK_STEPS
-  dt: 0.2
+  obs_dim: 28  # hoops.env.hoops_env.obs_dim(team_size)
+  # Passed to HoopsEnv(config=...); any key of hoops_env.DEFAULT_CONFIG may be set.
+  config:
+    shot_model: physics        # physics | probabilistic (fallback)
+    profiles: default          # default | sample (archetype matchups)
+    dt: 0.2
+    shot_clock_steps: 120      # 24 s
+    max_episode_steps: 360     # hard cap; rim contact can reset the clock to 14 s
+    open_shot_shaping: 0.0     # >0 enables light shaping for open shots (zero sum)
 
+# Training method (every learner, every regime): BC warm start on scripted
+# demos, then PPO with the auxiliary demo cross-entropy loss (Project 4).
 ppo:
-  # Learning
-  learning_rate: 0.0003
   gamma: 0.99
   gae_lambda: 0.95
-  clip_coef: 0.2
-  entropy_coef: 0.01
-  value_coef: 0.5
+  clip_ratio: 0.2
+  n_steps: 2048          # env steps per rollout / update
+  epochs: 10
+  minibatch: 64
+  pi_lr: 0.0003
+  vf_lr: 0.001
   max_grad_norm: 0.5
-  # Rollouts / updates
-  n_steps: 2048
-  n_epochs: 4
-  minibatch_size: 64
-  total_timesteps: 1000000
-  # Network
-  hidden_sizes: [128, 128]
+  entropy_coef: 0.01
+  auxiliary_weight: 0.1  # demo loss weight (lambda_demo) at the start
+  # Anneal lambda_demo linearly to auxiliary_weight_final over
+  # [auxiliary_anneal_start, auxiliary_anneal_start + auxiliary_anneal_steps]
+  # learner steps, so the policy can leave the scripted demos (e.g. take threes).
+  # These keys also apply when resuming/extending an existing run.
+  auxiliary_weight_final: 0.0
+  auxiliary_anneal_start: 3000000   # the 3M-step grid ran with constant 0.1
+  auxiliary_anneal_steps: 1500000   # 0.1 -> 0 over 3M..4.5M, then pure PPO to 6M
+  demo_batch: 64
+  total_timesteps: 1000000  # PPO env steps per learning side
+
+bc:
+  demo_possessions: 2000  # scripted O vs scripted D (~50k steps per side)
+  epochs: 30
+  lr: 0.001
+  minibatch: 128
 
 regime:
   name: scripted  # scripted | self_play | uniform_pool | pfsp
   side: offense   # offense | defense
   # Opponent pool / PFSP
-  pool_add_every_steps: 50000
-  pfsp_epsilon: 0.1
-  # Scripted / BC warm-start
-  bc_epochs: 0
-  scripted_demo_possessions: 0
+  pool_add_every_steps: 50000  # snapshot each learner into the other side's pool
+  pfsp_epsilon: 0.1            # uniform mixing in PFSP sampling
+  pfsp_power: 2.0              # PFSP weight (1 - learner win rate)^p
+  win_decay: 0.9               # per-update decay of win/game counts
 
 eval:
-  n_possessions: 100
-  round_robin_possessions: 50
+  curve_every_steps: 51200   # learning-curve point (PPP vs scripted) every N learner steps
+  n_possessions: 300         # possessions per learning-curve point
+  round_robin_possessions: 400  # per matchup in scripts/evaluate.py (~0.06 PPP s.e. per cell)
 
 logging:
   log_dir: logs
@@ -48,3 +66,4 @@ logging:
   run_dir: runs
   log_format: jsonl  # jsonl | csv
   log_every_steps: 1000
+  state_every_steps: 204800  # save train_state.pt (resume point) this often

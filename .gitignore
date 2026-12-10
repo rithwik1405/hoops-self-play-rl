@@ -14,6 +14,7 @@ build/
 
 # Project artifacts
 runs/
+runs_*/
 checkpoints/
 logs/
 
@@ -32,3 +33,7 @@ htmlcov/
 .vscode/
 *.swp
 *~
+
+# Rendered videos
+videos/
+report/
